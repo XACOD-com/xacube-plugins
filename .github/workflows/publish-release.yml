@@ -1,0 +1,40 @@
+# Publishes a release from files waiting on the "incoming" branch, in incoming/<tag>/:
+# notes.md and the zips to attach. Releases are made by github-actions.
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. wordpress-v1.4.2'
+        required: true
+      title:
+        description: 'Release title, e.g. WordPress plugin 1.4.2'
+        required: true
+      latest:
+        description: 'Mark as the latest release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: incoming
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          LATEST: ${{ inputs.latest }}
+        run: |
+          dir="incoming/$TAG"
+          test -f "$dir/notes.md"
+          ls "$dir"/*.zip
+          gh release create "$TAG" "$dir"/*.zip --target main --title "$TITLE" --notes-file "$dir/notes.md" --latest="$LATEST"
